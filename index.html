@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JALAXIAN - Corporate Shooter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            color: #fff;
+        }
+
+        #gameContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            background: #000;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            max-width: 100vw;
+            max-height: 100vh;
+        }
+
+        #ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 20px;
+            color: #0f0;
+            text-shadow: 2px 2px #000;
+            z-index: 10;
+        }
+
+        #lives {
+            margin-top: 10px;
+            font-size: 24px;
+        }
+
+        #level {
+            margin-top: 10px;
+        }
+
+        #powerup {
+            margin-top: 10px;
+            color: #ff0;
+        }
+
+        #highscore {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 18px;
+            color: #0ff;
+            text-shadow: 2px 2px #000;
+            z-index: 10;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border: 4px solid #0f0;
+            text-align: center;
+            z-index: 100;
+            max-width: 600px;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        .overlay h1 {
+            color: #0f0;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px #003300;
+        }
+
+        .overlay p {
+            font-size: 18px;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .overlay button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            margin: 10px;
+            font-weight: bold;
+        }
+
+        .overlay button:hover {
+            background: #0c0;
+        }
+
+        #gameOver h1 {
+            color: #f00;
+            text-shadow: 4px 4px #330000;
+        }
+
+        #gameOver {
+            border-color: #f00;
+        }
+
+        #mobileControls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        #mobileControls.active {
+            display: block;
+        }
+
+        .mobileBtn {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: rgba(0, 255, 0, 0.3);
+            border: 3px solid #0f0;
+            border-radius: 50%;
+            font-size: 30px;
+            color: #0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .mobileBtn:active {
+            background: rgba(0, 255, 0, 0.5);
+        }
+
+        #btnLeft {
+            bottom: 0;
+            left: 20px;
+        }
+
+        #btnRight {
+            bottom: 0;
+            right: 20px;
+        }
+
+        #btnFire {
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 0, 0, 0.3);
+            border-color: #f00;
+            color: #f00;
+        }
+
+        #btnFire:active {
+            background: rgba(255, 0, 0, 0.5);
+        }
+
+        #pauseIndicator {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            color: #ff0;
+            text-shadow: 4px 4px #000;
+            z-index: 90;
+        }
+
+        #pauseIndicator.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: block;
+            }
+        }
+
+        .instruction {
+            color: #aaa;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <div id="ui">
+        <div id="score">SCORE: <span id="scoreValue">0</span></div>
+        <div id="lives">LIVES: <span id="livesValue">❤️❤️❤️</span></div>
+        <div id="level">LEVEL: <span id="levelValue">1</span></div>
+        <div id="powerup"><span id="powerupValue"></span></div>
+    </div>
+
+    <div id="highscore">
+        HIGH SCORE: <span id="highscoreValue">0</span>
+    </div>
+
+    <div id="startScreen" class="overlay active">
+        <h1>JALAXIAN</h1>
+        <p>🤓 CORPORATE SHOOTER 🤓</p>
+        <p style="margin: 20px 0;">A young professional must defend against waves of nerdy developers!</p>
+        <p class="instruction">⬅️ ➡️ Move | SPACE Throw JIRA Stories</p>
+        <p class="instruction">P Pause Game</p>
+        <p style="margin-top: 20px;">Survive the developer onslaught and defeat the boss!</p>
+        <button onclick="startGame()">START GAME</button>
+    </div>
+
+    <div id="gameOver" class="overlay">
+        <h1>GAME OVER</h1>
+        <p id="finalScore">FINAL SCORE: 0</p>
+        <p id="finalLevel">LEVEL REACHED: 1</p>
+        <button onclick="restartGame()">PLAY AGAIN</button>
+    </div>
+
+    <div id="victoryScreen" class="overlay">
+        <h1 style="color: #0f0;">YOU WIN!</h1>
+        <p style="font-size: 24px; margin: 20px 0;">🎉 BOSS DEFEATED! 🎉</p>
+        <p id="victoryScore">SCORE: 0</p>
+        <button onclick="showEndScreen()">CONTINUE</button>
+    </div>
+
+    <div id="endScreen" class="overlay">
+        <h1 style="color: #0f0;">CONGRATULATIONS!</h1>
+        <p style="font-size: 20px; margin: 30px 0; line-height: 1.8;">
+            You have successfully delivered<br>
+            your first product feature.
+        </p>
+        <p style="font-size: 18px; margin-top: 30px;">🎊 Well done, team! 🎊</p>
+        <button onclick="restartGame()">PLAY AGAIN</button>
+    </div>
+
+    <div id="pauseIndicator">PAUSED</div>
+
+    <div id="mobileControls">
+        <div class="mobileBtn" id="btnLeft">⬅️</div>
+        <div class="mobileBtn" id="btnFire">🔥</div>
+        <div class="mobileBtn" id="btnRight">➡️</div>
+    </div>
+
+    <script>
+        // ==================== CONSTANTS & CONFIGURATION ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 600;
+
+        // ==================== GAME STATE ====================
+        let gameState = 'start'; // 'start', 'playing', 'paused', 'gameover'
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let highScore = parseInt(localStorage.getItem('jalaxianHighScore') || '0');
+        let keys = {};
+        let particles = [];
+        let powerups = [];
+        let enemyBullets = [];
+        let invulnerable = false;
+        let invulnerableTimer = 0;
+        let bossActive = false;
+        let boss = null;
+        let bossDefeated = false;
+        let bossSpinRotation = 0;
+        let bossThrowCount = 0;
+
+        // Power-up state
+        let activePowerup = null;
+        let powerupTimer = 0;
+
+        // Cheat code
+        let cheatSequence = '';
+        let skipToBoss = false;
+
+        // ==================== AUDIO SYSTEM ====================
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playYeetSound() {
+            // "DO IT!" sound - two syllables
+            const oscillator1 = audioContext.createOscillator();
+            const oscillator2 = audioContext.createOscillator();
+            const gainNode1 = audioContext.createGain();
+            const gainNode2 = audioContext.createGain();
+
+            oscillator1.connect(gainNode1);
+            gainNode1.connect(audioContext.destination);
+            oscillator2.connect(gainNode2);
+            gainNode2.connect(audioContext.destination);
+
+            // "DO" - sharp, higher pitched
+            oscillator1.type = 'square';
+            oscillator1.frequency.setValueAtTime(400, audioContext.currentTime);
+            oscillator1.frequency.linearRampToValueAtTime(350, audioContext.currentTime + 0.15);
+
+            gainNode1.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode1.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+
+            // "IT" - slightly lower, emphatic
+            oscillator2.type = 'square';
+            oscillator2.frequency.setValueAtTime(300, audioContext.currentTime + 0.18);
+            oscillator2.frequency.linearRampToValueAtTime(280, audioContext.currentTime + 0.35);
+
+            gainNode2.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode2.gain.setValueAtTime(0.35, audioContext.currentTime + 0.18);
+            gainNode2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.35);
+
+            oscillator1.start(audioContext.currentTime);
+            oscillator1.stop(audioContext.currentTime + 0.15);
+            oscillator2.start(audioContext.currentTime + 0.18);
+            oscillator2.stop(audioContext.currentTime + 0.35);
+        }
+
+        function playHitSound() {
+            const sounds = ['nerdy1', 'nerdy2', 'nerdy3'];
+            const sound = sounds[Math.floor(Math.random() * sounds.length)];
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            if (sound === 'nerdy1') {
+                // "Actually..."
+                oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(400, audioContext.currentTime + 0.05);
+            } else if (sound === 'nerdy2') {
+                // "Um..."
+                oscillator.frequency.setValueAtTime(250, audioContext.currentTime);
+            } else {
+                // "Well technically..."
+                oscillator.frequency.setValueAtTime(350, audioContext.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(300, audioContext.currentTime + 0.1);
+            }
+
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.15);
+        }
+
+        function playExplosionSound() {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + 0.3);
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        function playBossLaugh() {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.linearRampToValueAtTime(300, audioContext.currentTime + 0.1);
+            oscillator.frequency.linearRampToValueAtTime(200, audioContext.currentTime + 0.2);
+            oscillator.frequency.linearRampToValueAtTime(300, audioContext.currentTime + 0.3);
+
+            gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        function playBossDefeatSound() {
+            // "ARGHGHGHGHGH" - warbling defeat sound
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(250, audioContext.currentTime);
+
+            // Warble effect
+            for (let i = 0; i < 8; i++) {
+                const time = audioContext.currentTime + i * 0.1;
+                oscillator.frequency.setValueAtTime(250 - i * 15, time);
+                oscillator.frequency.linearRampToValueAtTime(200 - i * 15, time + 0.05);
+                oscillator.frequency.linearRampToValueAtTime(250 - i * 15, time + 0.1);
+            }
+
+            gainNode.gain.setValueAtTime(0.35, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.8);
+        }
+
+        function playVictoryMusic() {
+            // "Ta da!" sound - two notes
+            const oscillator1 = audioContext.createOscillator();
+            const oscillator2 = audioContext.createOscillator();
+            const gainNode1 = audioContext.createGain();
+            const gainNode2 = audioContext.createGain();
+
+            oscillator1.connect(gainNode1);
+            gainNode1.connect(audioContext.destination);
+            oscillator2.connect(gainNode2);
+            gainNode2.connect(audioContext.destination);
+
+            oscillator1.type = 'triangle';
+            oscillator2.type = 'triangle';
+
+            // "Ta" - first note (G)
+            oscillator1.frequency.setValueAtTime(784, audioContext.currentTime);
+            gainNode1.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode1.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            // "Da!" - second higher note (C)
+            oscillator2.frequency.setValueAtTime(1047, audioContext.currentTime + 0.35);
+            gainNode2.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode2.gain.setValueAtTime(0.35, audioContext.currentTime + 0.35);
+            gainNode2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+
+            oscillator1.start(audioContext.currentTime);
+            oscillator1.stop(audioContext.currentTime + 0.3);
+            oscillator2.start(audioContext.currentTime + 0.35);
+            oscillator2.stop(audioContext.currentTime + 0.8);
+        }
+
+        function playPowerupSound() {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.2);
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        // ==================== PLAYER ====================
+        const player = {
+            x: GAME_WIDTH / 2 - 40,
+            y: GAME_HEIGHT - 100,
+            width: 80,
+            height: 80,
+            speed: 3,
+            baseSpeed: 3
+        };
+
+        // ==================== BULLETS ====================
+        let bullets = [];
+        const bulletSpeed = 1.5;
+        const baseBulletCooldown = 40;
+        let bulletCooldown = baseBulletCooldown;
+        let bulletTimer = 0;
+
+        // ==================== ENEMIES ====================
+        let enemies = [];
+        let enemyDirection = 1;
+        let enemySpeed = 1;
+        let enemyDropDistance = 8;
+        let enemyShootChance = 0.001;
+
+        // ==================== SPRITE DRAWING FUNCTIONS ====================
+
+        function drawPlayerSprite(x, y, flashing = false) {
+            if (flashing && Math.floor(Date.now() / 100) % 2 === 0) return;
+
+            // Group of 6 project managers huddled together (3x2 arrangement) - 80x80
+            // Back row (3 people) - smaller/partially visible
+
+            // Back left PM - woman with long hair
+            ctx.fillStyle = '#f9d';
+            ctx.fillRect(x + 4, y + 4, 20, 16);
+            ctx.fillStyle = '#630';
+            ctx.fillRect(x + 4, y + 4, 20, 6); // hair
+            ctx.fillRect(x + 4, y + 10, 4, 8); // hair side
+            ctx.fillRect(x + 20, y + 10, 4, 8);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 8, y + 10, 4, 4); // eyes
+            ctx.fillRect(x + 16, y + 10, 4, 4);
+            ctx.fillStyle = '#f00';
+            ctx.fillRect(x + 10, y + 16, 8, 2); // lips
+            ctx.fillStyle = '#804';
+            ctx.fillRect(x + 4, y + 20, 20, 12); // blazer
+
+            // Back middle PM - woman with bun
+            ctx.fillStyle = '#daa';
+            ctx.fillRect(x + 28, y + 2, 24, 18);
+            ctx.fillStyle = '#210';
+            ctx.fillRect(x + 28, y + 2, 24, 6); // hair
+            ctx.fillRect(x + 36, y, 8, 6); // bun on top
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 32, y + 10, 4, 4);
+            ctx.fillRect(x + 44, y + 10, 4, 4);
+            ctx.fillStyle = '#f00';
+            ctx.fillRect(x + 36, y + 16, 8, 2);
+            ctx.fillStyle = '#222';
+            ctx.fillRect(x + 28, y + 20, 24, 12); // suit
+
+            // Back right PM - woman with ponytail
+            ctx.fillStyle = '#e9c';
+            ctx.fillRect(x + 56, y + 4, 20, 16);
+            ctx.fillStyle = '#840';
+            ctx.fillRect(x + 56, y + 4, 20, 6); // hair
+            ctx.fillRect(x + 72, y + 6, 6, 10); // ponytail
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 60, y + 11, 4, 4);
+            ctx.fillRect(x + 68, y + 11, 4, 4);
+            ctx.fillStyle = '#c45';
+            ctx.fillRect(x + 62, y + 16, 8, 2);
+            ctx.fillStyle = '#006';
+            ctx.fillRect(x + 56, y + 20, 20, 12);
+
+            // Front row (3 people) - larger/more visible
+
+            // Front left PM - woman with glasses
+            ctx.fillStyle = '#f4d5b7';
+            ctx.fillRect(x + 2, y + 32, 24, 20);
+            ctx.fillStyle = '#520';
+            ctx.fillRect(x + 2, y + 32, 24, 6); // hair
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 6, y + 40, 6, 6); // glasses
+            ctx.fillRect(x + 16, y + 40, 6, 6);
+            ctx.fillRect(x + 12, y + 42, 4, 2); // bridge
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 8, y + 42, 4, 4); // lens
+            ctx.fillRect(x + 18, y + 42, 4, 4);
+            ctx.fillStyle = '#f00';
+            ctx.fillRect(x + 10, y + 48, 8, 2);
+            ctx.fillStyle = '#333';
+            ctx.fillRect(x + 2, y + 52, 24, 20); // blazer
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 12, y + 56, 4, 12); // white blouse showing
+
+            // Front middle PM - woman with short hair
+            ctx.fillStyle = '#d9a';
+            ctx.fillRect(x + 28, y + 34, 24, 20);
+            ctx.fillStyle = '#310';
+            ctx.fillRect(x + 28, y + 34, 24, 6); // short hair
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 32, y + 42, 4, 4);
+            ctx.fillRect(x + 44, y + 42, 4, 4);
+            ctx.fillStyle = '#c00';
+            ctx.fillRect(x + 36, y + 50, 12, 2); // lipstick
+            ctx.fillStyle = '#c00';
+            ctx.fillRect(x + 28, y + 54, 24, 20); // red blazer
+
+            // Front right PM - man with beard (only male)
+            ctx.fillStyle = '#da9';
+            ctx.fillRect(x + 54, y + 32, 24, 20);
+            ctx.fillStyle = '#420';
+            ctx.fillRect(x + 54, y + 32, 24, 6); // hair
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 58, y + 40, 4, 4); // eyes
+            ctx.fillRect(x + 70, y + 40, 4, 4);
+            ctx.fillStyle = '#630';
+            ctx.fillRect(x + 58, y + 48, 16, 6); // beard
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(x + 54, y + 52, 24, 20); // suit
+            ctx.fillStyle = '#00f';
+            ctx.fillRect(x + 64, y + 54, 4, 16); // tie
+
+            // Team unity indicator - briefcases/laptops at bottom
+            ctx.fillStyle = '#840';
+            ctx.fillRect(x + 8, y + 72, 12, 6);
+            ctx.fillRect(x + 60, y + 72, 12, 6);
+            ctx.fillStyle = '#aaa';
+            ctx.fillRect(x + 32, y + 72, 16, 6);
+        }
+
+        function drawDeveloperSprite(x, y, type) {
+            // Scale: 60x60 (smaller to fit more)
+
+            if (type === 0) {
+                // Skinny developer with messy hair
+                ctx.fillStyle = '#320';
+                ctx.fillRect(x + 19, y + 2, 22, 9);
+                ctx.fillRect(x + 17, y + 4, 4, 6);
+                ctx.fillRect(x + 41, y + 4, 4, 6);
+
+                ctx.fillStyle = '#fcb';
+                ctx.fillRect(x + 21, y + 6, 18, 15);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 21, y + 10, 7, 7);
+                ctx.fillRect(x + 32, y + 10, 7, 7);
+                ctx.fillRect(x + 28, y + 12, 4, 2);
+
+                ctx.fillStyle = '#eee';
+                ctx.fillRect(x + 22, y + 11, 5, 5);
+                ctx.fillRect(x + 33, y + 11, 5, 5);
+
+                ctx.fillStyle = '#555';
+                ctx.fillRect(x + 23, y + 21, 15, 22);
+                ctx.fillStyle = '#444';
+                ctx.fillRect(x + 29, y + 23, 4, 18);
+
+                ctx.fillStyle = '#555';
+                ctx.fillRect(x + 17, y + 23, 6, 15);
+                ctx.fillRect(x + 38, y + 23, 6, 15);
+
+                ctx.fillStyle = '#357';
+                ctx.fillRect(x + 25, y + 43, 5, 13);
+                ctx.fillRect(x + 32, y + 43, 5, 13);
+
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(x + 23, y + 55, 7, 3);
+                ctx.fillRect(x + 30, y + 55, 7, 3);
+
+            } else if (type === 1) {
+                // Wide developer - bearded
+                ctx.fillStyle = '#520';
+                ctx.fillRect(x + 15, y + 3, 30, 8);
+
+                ctx.fillStyle = '#eab';
+                ctx.fillRect(x + 17, y + 7, 26, 17);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 21, y + 13, 7, 5);
+                ctx.fillRect(x + 33, y + 13, 7, 5);
+
+                ctx.fillStyle = '#840';
+                ctx.fillRect(x + 19, y + 22, 22, 6);
+
+                ctx.fillStyle = '#c44';
+                ctx.fillRect(x + 11, y + 26, 38, 21);
+                ctx.fillStyle = '#fff';
+                for (let i = 0; i < 4; i++) {
+                    ctx.fillRect(x + 14 + i * 8, y + 29, 1, 17);
+                }
+
+                ctx.fillStyle = '#c44';
+                ctx.fillRect(x + 6, y + 29, 7, 15);
+                ctx.fillRect(x + 48, y + 29, 7, 15);
+
+                ctx.fillStyle = '#ba8';
+                ctx.fillRect(x + 17, y + 47, 11, 10);
+                ctx.fillRect(x + 32, y + 47, 11, 10);
+
+                ctx.fillStyle = '#420';
+                ctx.fillRect(x + 15, y + 55, 14, 3);
+                ctx.fillRect(x + 32, y + 55, 14, 3);
+
+            } else if (type === 2) {
+                // Tall lanky developer
+                ctx.fillStyle = '#210';
+                ctx.fillRect(x + 21, y, 18, 6);
+
+                ctx.fillStyle = '#dbc';
+                ctx.fillRect(x + 22, y + 6, 16, 18);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 25, y + 13, 4, 4);
+                ctx.fillRect(x + 32, y + 13, 4, 4);
+
+                ctx.fillStyle = '#333';
+                ctx.fillRect(x + 19, y + 24, 22, 22);
+                ctx.fillStyle = '#0f0';
+                ctx.font = '8px monospace';
+                ctx.fillText('</>', x + 25, y + 38);
+
+                ctx.fillStyle = '#dbc';
+                ctx.fillRect(x + 14, y + 26, 5, 18);
+                ctx.fillRect(x + 41, y + 26, 5, 18);
+
+                ctx.fillStyle = '#223';
+                ctx.fillRect(x + 23, y + 46, 6, 9);
+                ctx.fillRect(x + 32, y + 46, 6, 9);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 21, y + 55, 8, 3);
+                ctx.fillRect(x + 32, y + 55, 8, 3);
+
+            } else if (type === 3) {
+                // Woman developer - ponytail
+                ctx.fillStyle = '#840';
+                ctx.fillRect(x + 19, y + 2, 22, 8);
+                ctx.fillRect(x + 38, y + 4, 8, 12); // ponytail
+
+                ctx.fillStyle = '#f9d';
+                ctx.fillRect(x + 21, y + 6, 18, 15);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 24, y + 12, 3, 3);
+                ctx.fillRect(x + 33, y + 12, 3, 3);
+
+                ctx.fillStyle = '#f00';
+                ctx.fillRect(x + 27, y + 17, 6, 1);
+
+                ctx.fillStyle = '#804';
+                ctx.fillRect(x + 20, y + 21, 20, 22);
+
+                ctx.fillStyle = '#f9d';
+                ctx.fillRect(x + 15, y + 24, 5, 14);
+                ctx.fillRect(x + 40, y + 24, 5, 14);
+
+                ctx.fillStyle = '#046';
+                ctx.fillRect(x + 24, y + 43, 6, 12);
+                ctx.fillRect(x + 32, y + 43, 6, 12);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 23, y + 55, 7, 3);
+                ctx.fillRect(x + 32, y + 55, 7, 3);
+
+            } else if (type === 4) {
+                // Indian developer - darker skin, traditional elements
+                ctx.fillStyle = '#210';
+                ctx.fillRect(x + 19, y + 2, 22, 8);
+
+                ctx.fillStyle = '#8b6f47';
+                ctx.fillRect(x + 21, y + 6, 18, 15);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 24, y + 12, 3, 3);
+                ctx.fillRect(x + 33, y + 12, 3, 3);
+
+                // Mustache
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 24, y + 17, 5, 2);
+                ctx.fillRect(x + 31, y + 17, 5, 2);
+
+                // Checkered shirt
+                ctx.fillStyle = '#4a90e2';
+                ctx.fillRect(x + 20, y + 21, 20, 22);
+                ctx.fillStyle = '#fff';
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if ((i + j) % 2 === 0) {
+                            ctx.fillRect(x + 22 + i * 6, y + 23 + j * 6, 5, 5);
+                        }
+                    }
+                }
+
+                ctx.fillStyle = '#8b6f47';
+                ctx.fillRect(x + 15, y + 24, 5, 14);
+                ctx.fillRect(x + 40, y + 24, 5, 14);
+
+                ctx.fillStyle = '#333';
+                ctx.fillRect(x + 24, y + 43, 6, 12);
+                ctx.fillRect(x + 32, y + 43, 6, 12);
+
+                ctx.fillStyle = '#420';
+                ctx.fillRect(x + 23, y + 55, 7, 3);
+                ctx.fillRect(x + 32, y + 55, 7, 3);
+
+            } else if (type === 5) {
+                // Chinese developer
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 19, y + 2, 22, 8);
+
+                ctx.fillStyle = '#f4d5b7';
+                ctx.fillRect(x + 21, y + 6, 18, 15);
+
+                // Glasses
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 23, y + 11, 6, 5);
+                ctx.fillRect(x + 31, y + 11, 6, 5);
+                ctx.fillRect(x + 29, y + 13, 2, 1);
+
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(x + 24, y + 12, 4, 3);
+                ctx.fillRect(x + 32, y + 12, 4, 3);
+
+                // Dark hoodie
+                ctx.fillStyle = '#2a2a2a';
+                ctx.fillRect(x + 20, y + 21, 20, 22);
+                ctx.fillStyle = '#444';
+                ctx.fillRect(x + 28, y + 23, 4, 18);
+
+                ctx.fillStyle = '#f4d5b7';
+                ctx.fillRect(x + 15, y + 24, 5, 14);
+                ctx.fillRect(x + 40, y + 24, 5, 14);
+
+                ctx.fillStyle = '#046';
+                ctx.fillRect(x + 24, y + 43, 6, 12);
+                ctx.fillRect(x + 32, y + 43, 6, 12);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 23, y + 55, 7, 3);
+                ctx.fillRect(x + 32, y + 55, 7, 3);
+
+            } else {
+                // Extra variety - woman with short hair
+                ctx.fillStyle = '#630';
+                ctx.fillRect(x + 19, y + 2, 22, 6);
+
+                ctx.fillStyle = '#d9a';
+                ctx.fillRect(x + 21, y + 6, 18, 15);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(x + 24, y + 12, 3, 3);
+                ctx.fillRect(x + 33, y + 12, 3, 3);
+
+                ctx.fillStyle = '#c45';
+                ctx.fillRect(x + 27, y + 17, 6, 1);
+
+                // Green sweater
+                ctx.fillStyle = '#3a6';
+                ctx.fillRect(x + 20, y + 21, 20, 22);
+
+                ctx.fillStyle = '#d9a';
+                ctx.fillRect(x + 15, y + 24, 5, 14);
+                ctx.fillRect(x + 40, y + 24, 5, 14);
+
+                ctx.fillStyle = '#222';
+                ctx.fillRect(x + 24, y + 43, 6, 12);
+                ctx.fillRect(x + 32, y + 43, 6, 12);
+
+                ctx.fillStyle = '#444';
+                ctx.fillRect(x + 23, y + 55, 7, 3);
+                ctx.fillRect(x + 32, y + 55, 7, 3);
+            }
+        }
+
+        function drawJiraStory(x, y) {
+            // JIRA bookmark shape (smaller: 30x45)
+
+            // Main bookmark body
+            ctx.fillStyle = '#4a90e2';
+            ctx.fillRect(x, y, 30, 42);
+
+            // Gradient effect
+            ctx.fillStyle = '#5ba3f5';
+            ctx.fillRect(x + 2, y + 2, 26, 18);
+            ctx.fillStyle = '#3a7fc2';
+            ctx.fillRect(x + 2, y + 26, 26, 12);
+
+            // Border
+            ctx.fillStyle = '#2d6ba8';
+            ctx.fillRect(x, y, 30, 2);
+            ctx.fillRect(x, y, 2, 42);
+            ctx.fillRect(x + 28, y, 2, 42);
+
+            // Triangle cut at bottom (bookmark notch)
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 6, y + 39, 3, 3);
+            ctx.fillRect(x + 9, y + 37, 3, 5);
+            ctx.fillRect(x + 12, y + 36, 6, 6);
+            ctx.fillRect(x + 18, y + 37, 3, 5);
+            ctx.fillRect(x + 21, y + 39, 3, 3);
+
+            // J logo
+            ctx.fillStyle = '#fff';
+            // Top of J
+            ctx.fillRect(x + 8, y + 8, 14, 3);
+            // Vertical part
+            ctx.fillRect(x + 17, y + 11, 4, 14);
+            // Bottom curve
+            ctx.fillRect(x + 11, y + 23, 6, 3);
+            ctx.fillRect(x + 9, y + 20, 3, 4);
+
+            // Shadow/3D effect
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(x + 26, y + 4, 4, 38);
+        }
+
+        function drawCoffeeCup(x, y) {
+            // Coffee cup: 15x20
+
+            // Cup body
+            ctx.fillStyle = '#964b00';
+            ctx.fillRect(x + 3, y + 5, 10, 12);
+
+            // Cup rim
+            ctx.fillStyle = '#7a3d00';
+            ctx.fillRect(x + 2, y + 4, 11, 2);
+
+            // Coffee inside
+            ctx.fillStyle = '#3d2000';
+            ctx.fillRect(x + 4, y + 6, 7, 4);
+
+            // Steam
+            ctx.fillStyle = '#ccc';
+            ctx.fillRect(x + 5, y + 1, 1, 3);
+            ctx.fillRect(x + 7, y, 1, 4);
+            ctx.fillRect(x + 9, y + 1, 1, 3);
+
+            // Handle
+            ctx.fillStyle = '#964b00';
+            ctx.fillRect(x + 12, y + 8, 2, 6);
+            ctx.fillRect(x + 14, y + 9, 1, 4);
+
+            // Highlight
+            ctx.fillStyle = '#c87e3c';
+            ctx.fillRect(x + 4, y + 7, 2, 8);
+        }
+
+        function drawBoss(x, y, health) {
+            const size = 160;
+
+            // Mr. Clean style - perfectly round bald head
+            ctx.fillStyle = '#fdb';
+            ctx.fillRect(x + 45, y + 10, 70, 50);
+            ctx.fillRect(x + 50, y + 5, 60, 10);
+            ctx.fillRect(x + 40, y + 15, 10, 40);
+            ctx.fillRect(x + 110, y + 15, 10, 40);
+            ctx.fillRect(x + 50, y + 55, 60, 5);
+
+            // Shiny bald spot (iconic!)
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 70, y + 15, 20, 10);
+            ctx.fillStyle = '#ffe';
+            ctx.fillRect(x + 73, y + 18, 10, 5);
+
+            // Ears
+            ctx.fillStyle = '#fdb';
+            ctx.fillRect(x + 35, y + 35, 8, 15);
+            ctx.fillRect(x + 117, y + 35, 8, 15);
+
+            // Strong eyebrows
+            ctx.fillStyle = '#420';
+            ctx.fillRect(x + 50, y + 30, 20, 4);
+            ctx.fillRect(x + 90, y + 30, 20, 4);
+
+            // Confident eyes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 52, y + 37, 15, 8);
+            ctx.fillRect(x + 93, y + 37, 15, 8);
+
+            ctx.fillStyle = '#4a90e2';
+            ctx.fillRect(x + 55, y + 39, 9, 5);
+            ctx.fillRect(x + 96, y + 39, 9, 5);
+
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 59, y + 40, 4, 4);
+            ctx.fillRect(x + 100, y + 40, 4, 4);
+
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 60, y + 41, 2, 2);
+            ctx.fillRect(x + 101, y + 41, 2, 2);
+
+            // Big friendly smile
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 55, y + 50, 50, 4);
+            ctx.fillRect(x + 52, y + 48, 4, 4);
+            ctx.fillRect(x + 104, y + 48, 4, 4);
+            ctx.fillRect(x + 50, y + 46, 4, 4);
+            ctx.fillRect(x + 106, y + 46, 4, 4);
+
+            // Teeth
+            ctx.fillStyle = '#fff';
+            for (let i = 0; i < 6; i++) {
+                ctx.fillRect(x + 58 + i * 7, y + 51, 5, 2);
+            }
+
+            // Thick muscular neck
+            ctx.fillStyle = '#fdb';
+            ctx.fillRect(x + 60, y + 60, 40, 15);
+
+            // Quarter zip pullover
+            ctx.fillStyle = '#0a3d7a';
+            ctx.fillRect(x + 30, y + 75, 100, 75);
+
+            // Collar of quarter zip
+            ctx.fillStyle = '#082a54';
+            ctx.fillRect(x + 55, y + 75, 50, 8);
+
+            // Zipper
+            ctx.fillStyle = '#888';
+            ctx.fillRect(x + 78, y + 75, 4, 30);
+            // Zipper pull
+            ctx.fillStyle = '#ccc';
+            ctx.fillRect(x + 77, y + 102, 6, 5);
+
+            // Ribbed texture on shoulders
+            ctx.fillStyle = '#0c4a8f';
+            ctx.fillRect(x + 33, y + 80, 3, 40);
+            ctx.fillRect(x + 37, y + 80, 3, 40);
+            ctx.fillRect(x + 120, y + 80, 3, 40);
+            ctx.fillRect(x + 124, y + 80, 3, 40);
+
+            // Muscular arms
+            ctx.fillStyle = '#0a3d7a';
+            ctx.fillRect(x + 10, y + 85, 20, 50);
+            ctx.fillRect(x + 130, y + 85, 20, 50);
+
+            // Rolled up sleeves showing forearms
+            ctx.fillStyle = '#082a54';
+            ctx.fillRect(x + 10, y + 85, 20, 8);
+            ctx.fillRect(x + 130, y + 85, 20, 8);
+
+            // Strong forearms (crossed arms pose)
+            ctx.fillStyle = '#fdb';
+            ctx.fillRect(x + 10, y + 93, 20, 35);
+            ctx.fillRect(x + 130, y + 93, 20, 35);
+
+            // Hands
+            ctx.fillStyle = '#fdb';
+            ctx.fillRect(x + 10, y + 125, 20, 15);
+            ctx.fillRect(x + 130, y + 125, 20, 15);
+
+            // Earring (Mr. Clean style!)
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(x + 37, y + 45, 3, 6);
+            ctx.fillRect(x + 36, y + 49, 5, 3);
+
+            // Health bar
+            ctx.fillStyle = '#400';
+            ctx.fillRect(x, y - 10, size, 6);
+            ctx.fillStyle = '#f00';
+            ctx.fillRect(x + 1, y - 9, size - 2, 4);
+            ctx.fillStyle = '#0f0';
+            ctx.fillRect(x + 1, y - 9, (size - 2) * (health / 100), 4);
+
+            // Health bar border
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y - 10, size, 6);
+        }
+
+        function drawRnDBox(x, y, isDangerous = false) {
+            // R&D Box (60x60) - red if dangerous
+
+            // Box body
+            ctx.fillStyle = isDangerous ? '#c00' : '#8b4513';
+            ctx.fillRect(x, y, 60, 60);
+
+            // Box top (darker)
+            ctx.fillStyle = isDangerous ? '#900' : '#6a3410';
+            ctx.fillRect(x, y, 60, 8);
+
+            // Box sides (3D effect)
+            ctx.fillStyle = isDangerous ? '#e44' : '#a0552a';
+            ctx.fillRect(x + 3, y + 3, 54, 54);
+
+            // Tape across box
+            ctx.fillStyle = isDangerous ? '#ff0' : '#d4a76a';
+            ctx.fillRect(x, y + 25, 60, 10);
+            ctx.fillRect(x + 25, y, 10, 60);
+
+            // Tape details
+            ctx.fillStyle = isDangerous ? '#dd0' : '#c69b5e';
+            ctx.fillRect(x + 2, y + 27, 56, 2);
+            ctx.fillRect(x + 27, y + 2, 2, 56);
+
+            // Label area
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 10, y + 15, 40, 30);
+
+            // R&D text
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 16px monospace';
+            ctx.fillText('R&D', x + 16, y + 35);
+
+            // Warning symbol for dangerous box
+            if (isDangerous) {
+                ctx.fillStyle = '#f00';
+                ctx.font = 'bold 12px monospace';
+                ctx.fillText('!!!', x + 22, y + 52);
+            } else {
+                ctx.fillStyle = '#f00';
+                ctx.font = '10px monospace';
+                ctx.fillText('!', x + 28, y + 52);
+            }
+
+            // Box edges
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x, y, 60, 2);
+            ctx.fillRect(x, y, 2, 60);
+            ctx.fillRect(x + 58, y, 2, 60);
+            ctx.fillRect(x, y + 58, 60, 2);
+        }
+
+        function drawPowerup(powerup) {
+            const x = powerup.x;
+            const y = powerup.y;
+
+            // Powerup: 40x40
+            const color = powerup.type === 'rapid' ? '#ff0' :
+                         powerup.type === 'shield' ? '#0ff' : '#f0f';
+            const darkColor = powerup.type === 'rapid' ? '#cc0' :
+                             powerup.type === 'shield' ? '#0cc' : '#c0c';
+
+            // Outer glow
+            ctx.fillStyle = color;
+            ctx.globalAlpha = 0.3;
+            ctx.fillRect(x, y, 40, 40);
+            ctx.globalAlpha = 1;
+
+            // Main body
+            ctx.fillStyle = color;
+            ctx.fillRect(x + 5, y + 5, 30, 30);
+
+            // Inner area
+            ctx.fillStyle = darkColor;
+            ctx.fillRect(x + 8, y + 8, 24, 24);
+
+            // Border
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 5, y + 5, 30, 3);
+            ctx.fillRect(x + 5, y + 5, 3, 30);
+            ctx.fillRect(x + 32, y + 5, 3, 30);
+            ctx.fillRect(x + 5, y + 32, 30, 3);
+
+            // Letter
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px monospace';
+
+            if (powerup.type === 'rapid') {
+                ctx.fillText('R', x + 14, y + 28);
+            } else if (powerup.type === 'shield') {
+                ctx.fillText('S', x + 14, y + 28);
+            } else {
+                ctx.fillText('F', x + 14, y + 28);
+            }
+
+            // Spinning effect (corners)
+            const pulse = Math.sin(Date.now() / 200) * 2;
+            ctx.fillStyle = color;
+            ctx.fillRect(x + 2 + pulse, y + 2, 4, 4);
+            ctx.fillRect(x + 34 - pulse, y + 2, 4, 4);
+            ctx.fillRect(x + 2 + pulse, y + 34, 4, 4);
+            ctx.fillRect(x + 34 - pulse, y + 34, 4, 4);
+        }
+
+        // ==================== PARTICLES ====================
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 30,
+                    color: color
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                return p.life > 0;
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.fillRect(p.x, p.y, 2, 2);
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        // ==================== ENEMIES ====================
+        function initEnemies() {
+            enemies = [];
+            const rows = 4;
+            const cols = 12 + Math.floor(level / 4);
+
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < Math.min(cols, 13); col++) {
+                    // Mix up developer types - random variety
+                    const randomType = Math.floor(Math.random() * 7);
+                    enemies.push({
+                        x: col * 62 + 10,
+                        y: row * 65 + 15,
+                        width: 60,
+                        height: 60,
+                        type: randomType,
+                        alive: true
+                    });
+                }
+            }
+
+            enemySpeed = 0.3 + level * 0.05;
+            enemyShootChance = 0.0003 + level * 0.0001;
+        }
+
+        function updateEnemies() {
+            if (bossActive) return;
+
+            let shouldDrop = false;
+            let aliveEnemies = enemies.filter(e => e.alive);
+
+            for (let enemy of aliveEnemies) {
+                if ((enemy.x <= 20 && enemyDirection === -1) ||
+                    (enemy.x + enemy.width >= GAME_WIDTH - 20 && enemyDirection === 1)) {
+                    shouldDrop = true;
+                    break;
+                }
+            }
+
+            for (let enemy of enemies) {
+                if (!enemy.alive) continue;
+
+                if (shouldDrop) {
+                    enemy.y += enemyDropDistance;
+                } else {
+                    enemy.x += enemySpeed * enemyDirection;
+                }
+
+                // Enemy shooting
+                if (Math.random() < enemyShootChance) {
+                    enemyBullets.push({
+                        x: enemy.x + enemy.width / 2 - 6,
+                        y: enemy.y + enemy.height,
+                        width: 12,
+                        height: 16
+                    });
+                }
+
+                // Check if enemy reached player
+                if (enemy.y + enemy.height >= player.y) {
+                    hitPlayer();
+                }
+            }
+
+            if (shouldDrop) {
+                enemyDirection *= -1;
+            }
+
+            // Check if all enemies defeated
+            if (aliveEnemies.length === 0) {
+                spawnBoss();
+            }
+        }
+
+        // ==================== BOSS ====================
+        function spawnBoss() {
+            bossActive = true;
+            bossDefeated = false;
+            bossSpinRotation = 0;
+            bossThrowCount = 0;
+            boss = {
+                x: GAME_WIDTH / 2 - 80,
+                y: 20,
+                width: 160,
+                height: 150,
+                health: 100,
+                maxHealth: 100,
+                direction: 1,
+                speed: 1,
+                shootTimer: 0,
+                shootCooldown: 120
+            };
+            playBossLaugh();
+        }
+
+        function updateBoss() {
+            if (!bossActive || !boss) return;
+
+            // Boss defeated animation
+            if (bossDefeated) {
+                boss.y -= 3;
+                boss.x += Math.sin(bossSpinRotation) * 5;
+                bossSpinRotation += 0.3;
+
+                if (boss.y < -boss.height - 50) {
+                    showVictoryScreen();
+                }
+                return;
+            }
+
+            boss.x += boss.direction * boss.speed;
+
+            if (boss.x <= 0 || boss.x + boss.width >= GAME_WIDTH) {
+                boss.direction *= -1;
+            }
+
+            boss.shootTimer++;
+            if (boss.shootTimer >= boss.shootCooldown) {
+                bossThrowCount++;
+
+                // Throw R&D boxes - every 3rd throw includes a dangerous red box
+                const isDangerousThrow = (bossThrowCount % 3 === 0);
+                const dangerousPosition = Math.floor(Math.random() * 3); // 0, 1, or 2
+
+                for (let i = -1; i <= 1; i++) {
+                    const isThisBoxDangerous = isDangerousThrow && (i + 1 === dangerousPosition);
+                    enemyBullets.push({
+                        x: boss.x + boss.width / 2 + i * 80 - 30,
+                        y: boss.y + boss.height,
+                        width: 60,
+                        height: 60,
+                        vx: i * 1,
+                        vy: 2,
+                        isBox: true,
+                        isDangerous: isThisBoxDangerous
+                    });
+                }
+                boss.shootTimer = 0;
+                playBossLaugh();
+            }
+        }
+
+        function drawBossEntity() {
+            if (!bossActive || !boss) return;
+
+            if (bossDefeated) {
+                ctx.save();
+                ctx.translate(boss.x + boss.width / 2, boss.y + boss.height / 2);
+                ctx.rotate(bossSpinRotation);
+                ctx.translate(-(boss.x + boss.width / 2), -(boss.y + boss.height / 2));
+                drawBoss(boss.x, boss.y, boss.health);
+                ctx.restore();
+            } else {
+                drawBoss(boss.x, boss.y, boss.health);
+            }
+        }
+
+        // ==================== POWERUPS ====================
+        function spawnPowerup(x, y) {
+            if (Math.random() < 0.15) {
+                const types = ['rapid', 'shield', 'speed'];
+                powerups.push({
+                    x: x,
+                    y: y,
+                    width: 40,
+                    height: 40,
+                    type: types[Math.floor(Math.random() * types.length)],
+                    vy: 1.5
+                });
+            }
+        }
+
+        function updatePowerups() {
+            powerups = powerups.filter(p => {
+                p.y += p.vy;
+
+                // Check collision with player
+                if (p.x < player.x + player.width &&
+                    p.x + p.width > player.x &&
+                    p.y < player.y + player.height &&
+                    p.y + p.height > player.y) {
+                    activatePowerup(p.type);
+                    return false;
+                }
+
+                return p.y < GAME_HEIGHT;
+            });
+
+            // Update active powerup timer
+            if (activePowerup) {
+                powerupTimer--;
+                if (powerupTimer <= 0) {
+                    deactivatePowerup();
+                }
+            }
+        }
+
+        function activatePowerup(type) {
+            activePowerup = type;
+            playPowerupSound();
+
+            if (type === 'rapid') {
+                bulletCooldown = 10;
+                powerupTimer = 300; // 5 seconds
+                document.getElementById('powerupValue').textContent = 'RAPID FIRE!';
+            } else if (type === 'shield') {
+                invulnerable = true;
+                powerupTimer = 600; // 10 seconds
+                document.getElementById('powerupValue').textContent = 'SHIELD ACTIVE!';
+            } else if (type === 'speed') {
+                player.speed = player.baseSpeed * 2;
+                powerupTimer = 420; // 7 seconds
+                document.getElementById('powerupValue').textContent = 'SPEED BOOST!';
+            }
+        }
+
+        function deactivatePowerup() {
+            if (activePowerup === 'rapid') {
+                bulletCooldown = baseBulletCooldown;
+            } else if (activePowerup === 'shield') {
+                invulnerable = false;
+            } else if (activePowerup === 'speed') {
+                player.speed = player.baseSpeed;
+            }
+            activePowerup = null;
+            document.getElementById('powerupValue').textContent = '';
+        }
+
+        // ==================== PLAYER CONTROL ====================
+        function updatePlayer() {
+            if (keys['ArrowLeft'] && player.x > 0) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] && player.x < GAME_WIDTH - player.width) {
+                player.x += player.speed;
+            }
+
+            bulletTimer++;
+            // Only allow shooting if no bullets exist (one at a time)
+            if (keys[' '] && bulletTimer >= bulletCooldown && bullets.length === 0) {
+                bullets.push({
+                    x: player.x + player.width / 2 - 15,
+                    y: player.y,
+                    width: 30,
+                    height: 45
+                });
+                bulletTimer = 0;
+                playYeetSound();
+            }
+
+            if (invulnerableTimer > 0) {
+                invulnerableTimer--;
+                if (invulnerableTimer === 0) {
+                    invulnerable = false;
+                }
+            }
+        }
+
+        function hitPlayer() {
+            if (invulnerable || invulnerableTimer > 0) return;
+
+            lives--;
+            updateLivesDisplay();
+            createExplosion(player.x + 8, player.y + 8, '#f00');
+            playExplosionSound();
+
+            if (lives <= 0) {
+                endGame();
+            } else {
+                invulnerableTimer = 120; // 2 seconds
+            }
+        }
+
+        // ==================== BULLETS ====================
+        function updateBullets() {
+            bullets = bullets.filter(bullet => {
+                bullet.y -= bulletSpeed;
+                return bullet.y > 0;
+            });
+
+            enemyBullets = enemyBullets.filter(bullet => {
+                if (bullet.isBox) {
+                    bullet.x += bullet.vx;
+                    bullet.y += bullet.vy;
+                } else {
+                    bullet.y += 2;
+                }
+
+                // Check collision with player
+                if (!invulnerable && !invulnerableTimer &&
+                    bullet.x < player.x + player.width &&
+                    bullet.x + bullet.width > player.x &&
+                    bullet.y < player.y + player.height &&
+                    bullet.y + bullet.height > player.y) {
+                    // Only dangerous red boxes hurt player
+                    if (bullet.isBox && bullet.isDangerous) {
+                        hitPlayer();
+                        return false;
+                    } else if (!bullet.isBox) {
+                        // Coffee cups always hurt
+                        hitPlayer();
+                        return false;
+                    }
+                }
+
+                return bullet.y < GAME_HEIGHT && bullet.y > -20;
+            });
+        }
+
+        // ==================== COLLISION DETECTION ====================
+        function checkCollisions() {
+            bullets.forEach((bullet, bIndex) => {
+                // Check enemy collisions
+                enemies.forEach((enemy) => {
+                    if (enemy.alive &&
+                        bullet.x < enemy.x + enemy.width &&
+                        bullet.x + bullet.width > enemy.x &&
+                        bullet.y < enemy.y + enemy.height &&
+                        bullet.y + bullet.height > enemy.y) {
+
+                        enemy.alive = false;
+                        bullets.splice(bIndex, 1);
+                        score += 10;
+                        createExplosion(enemy.x + 16, enemy.y + 16, '#0f0');
+                        playHitSound();
+                        spawnPowerup(enemy.x, enemy.y);
+                        updateScoreDisplay();
+                    }
+                });
+
+                // Check boss collision
+                if (bossActive && boss &&
+                    bullet.x < boss.x + boss.width &&
+                    bullet.x + bullet.width > boss.x &&
+                    bullet.y < boss.y + boss.height &&
+                    bullet.y + bullet.height > boss.y) {
+
+                    if (!bossDefeated) {
+                        boss.health -= 5;
+                        bullets.splice(bIndex, 1);
+                        score += 5;
+                        createExplosion(bullet.x, bullet.y, '#ff0');
+                        playHitSound();
+                        updateScoreDisplay();
+
+                        if (boss.health <= 0) {
+                            defeatBoss();
+                        }
+                    }
+                }
+            });
+        }
+
+        function defeatBoss() {
+            createExplosion(boss.x + 80, boss.y + 75, '#f0f');
+            createExplosion(boss.x + 40, boss.y + 50, '#ff0');
+            createExplosion(boss.x + 120, boss.y + 100, '#0ff');
+            playBossDefeatSound();
+            score += 100;
+            updateScoreDisplay();
+
+            bossDefeated = true;
+            bossSpinRotation = 0;
+        }
+
+        function showVictoryScreen() {
+            gameState = 'victory';
+            document.getElementById('victoryScreen').classList.add('active');
+        }
+
+        function showEndScreen() {
+            document.getElementById('victoryScreen').classList.remove('active');
+            document.getElementById('endScreen').classList.add('active');
+            playVictoryMusic();
+        }
+
+        // ==================== UI UPDATES ====================
+        function updateScoreDisplay() {
+            document.getElementById('scoreValue').textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('jalaxianHighScore', highScore);
+                document.getElementById('highscoreValue').textContent = highScore;
+            }
+        }
+
+        function updateLivesDisplay() {
+            const hearts = '❤️'.repeat(Math.max(0, lives));
+            document.getElementById('livesValue').textContent = hearts || '💀';
+        }
+
+        function updateLevelDisplay() {
+            document.getElementById('levelValue').textContent = level;
+        }
+
+        // ==================== DRAWING ====================
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * GAME_WIDTH,
+                y: Math.random() * GAME_HEIGHT,
+                size: Math.random() * 2
+            });
+        }
+
+        function drawStars() {
+            ctx.fillStyle = '#fff';
+            stars.forEach(star => {
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+        }
+
+        function drawGame() {
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Draw stars
+            drawStars();
+
+            // Draw player
+            drawPlayerSprite(player.x, player.y, invulnerableTimer > 0);
+
+            // Draw bullets
+            bullets.forEach(bullet => drawJiraStory(bullet.x, bullet.y));
+
+            enemyBullets.forEach(bullet => {
+                if (bullet.isBox) {
+                    drawRnDBox(bullet.x, bullet.y, bullet.isDangerous);
+                } else {
+                    drawCoffeeCup(bullet.x, bullet.y);
+                }
+            });
+
+            // Draw enemies
+            enemies.forEach(enemy => {
+                if (enemy.alive) {
+                    drawDeveloperSprite(enemy.x, enemy.y, enemy.type);
+                }
+            });
+
+            // Draw boss
+            drawBossEntity();
+
+            // Draw powerups
+            powerups.forEach(drawPowerup);
+
+            // Draw particles
+            drawParticles();
+        }
+
+        // ==================== GAME LOOP ====================
+        function gameLoop() {
+            if (gameState !== 'playing' && gameState !== 'victory') return;
+
+            updatePlayer();
+            updateBullets();
+            updateEnemies();
+            updateBoss();
+            updatePowerups();
+            updateParticles();
+            checkCollisions();
+
+            drawGame();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==================== INPUT HANDLING ====================
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+
+            if (e.key === ' ' && gameState === 'playing') {
+                e.preventDefault();
+            }
+
+            if (e.key === 'p' || e.key === 'P') {
+                togglePause();
+            }
+
+            // Cheat code detection on start screen
+            if (gameState === 'start') {
+                cheatSequence += e.key.toLowerCase();
+
+                // Keep only last 3 characters
+                if (cheatSequence.length > 3) {
+                    cheatSequence = cheatSequence.slice(-3);
+                }
+
+                // Check for "abc" cheat code
+                if (cheatSequence === 'abc') {
+                    skipToBoss = true;
+                    cheatSequence = '';
+                    // Visual feedback
+                    const startScreen = document.getElementById('startScreen');
+                    const cheatMsg = document.createElement('p');
+                    cheatMsg.textContent = '🎮 BOSS MODE ACTIVATED! 🎮';
+                    cheatMsg.style.color = '#ff0';
+                    cheatMsg.style.fontSize = '20px';
+                    cheatMsg.style.marginTop = '20px';
+                    cheatMsg.id = 'cheatMessage';
+                    // Remove old message if exists
+                    const oldMsg = document.getElementById('cheatMessage');
+                    if (oldMsg) oldMsg.remove();
+                    startScreen.appendChild(cheatMsg);
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Mobile controls
+        function setupMobileControls() {
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            const btnFire = document.getElementById('btnFire');
+
+            btnLeft.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                keys['ArrowLeft'] = true;
+            });
+            btnLeft.addEventListener('touchend', () => {
+                keys['ArrowLeft'] = false;
+            });
+
+            btnRight.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                keys['ArrowRight'] = true;
+            });
+            btnRight.addEventListener('touchend', () => {
+                keys['ArrowRight'] = false;
+            });
+
+            btnFire.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                keys[' '] = true;
+            });
+            btnFire.addEventListener('touchend', () => {
+                keys[' '] = false;
+            });
+
+            // Show mobile controls on touch devices
+            if ('ontouchstart' in window) {
+                document.getElementById('mobileControls').classList.add('active');
+            }
+        }
+
+        // ==================== GAME STATE MANAGEMENT ====================
+        function startGame() {
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('highscoreValue').textContent = highScore;
+            gameState = 'playing';
+            bossDefeated = false;
+
+            // Check if cheat code was activated
+            if (skipToBoss) {
+                spawnBoss();
+                skipToBoss = false;
+            } else {
+                initEnemies();
+            }
+
+            gameLoop();
+        }
+
+        function togglePause() {
+            if (gameState === 'playing') {
+                gameState = 'paused';
+                document.getElementById('pauseIndicator').classList.add('active');
+            } else if (gameState === 'paused') {
+                gameState = 'playing';
+                document.getElementById('pauseIndicator').classList.remove('active');
+                gameLoop();
+            }
+        }
+
+        function endGame() {
+            gameState = 'gameover';
+            document.getElementById('finalScore').textContent = 'FINAL SCORE: ' + score;
+            document.getElementById('finalLevel').textContent = 'LEVEL REACHED: ' + level;
+            document.getElementById('gameOver').classList.add('active');
+        }
+
+        function restartGame() {
+            // Reset game state
+            score = 0;
+            level = 1;
+            lives = 3;
+            gameState = 'start';
+            bullets = [];
+            enemyBullets = [];
+            particles = [];
+            powerups = [];
+            bossActive = false;
+            boss = null;
+            bossDefeated = false;
+            bossSpinRotation = 0;
+            bossThrowCount = 0;
+            activePowerup = null;
+            powerupTimer = 0;
+            invulnerable = false;
+            invulnerableTimer = 0;
+            bulletCooldown = baseBulletCooldown;
+            player.speed = player.baseSpeed;
+            player.x = GAME_WIDTH / 2 - 40;
+            player.y = GAME_HEIGHT - 100;
+            enemyDirection = 1;
+            skipToBoss = false;
+            cheatSequence = '';
+
+            // Update UI
+            updateScoreDisplay();
+            updateLivesDisplay();
+            updateLevelDisplay();
+            document.getElementById('powerupValue').textContent = '';
+            document.getElementById('gameOver').classList.remove('active');
+            document.getElementById('victoryScreen').classList.remove('active');
+            document.getElementById('endScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.add('active');
+
+            // Remove cheat message if exists
+            const cheatMsg = document.getElementById('cheatMessage');
+            if (cheatMsg) cheatMsg.remove();
+        }
+
+        // ==================== CANVAS RESIZE ====================
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+
+            const scaleX = containerWidth / GAME_WIDTH;
+            const scaleY = containerHeight / GAME_HEIGHT;
+            const scale = Math.min(scaleX, scaleY);
+
+            canvas.style.width = (GAME_WIDTH * scale) + 'px';
+            canvas.style.height = (GAME_HEIGHT * scale) + 'px';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==================== INITIALIZATION ====================
+        resizeCanvas();
+        setupMobileControls();
+        document.getElementById('highscoreValue').textContent = highScore;
+    </script>
+</body>
+</html>
